@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="집중 훈련" />
+<title>시각 집중 훈련</title>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root{
+    --stripe-dark:#000;
+    --stripe-light:#fff;
+    --grid-dark:#000;
+    --grid-light:#fff;
+    --bg:#fff;
+    --dot-size:26px;
+
+    --grid-hex-w:74.8px;
+    --grid-hex-h:129.56px;
+
+    --stripe-width:53.24px;
+    --stripe-gap:0px;
+    --period: calc(2 * (var(--stripe-width) + var(--stripe-gap)));
+
+    --grid-check-size:16px;
+    --grid-gap:18px;
+    --grid-step: calc(var(--grid-check-size) + var(--grid-gap));
+
+    --speed: 4s;
+
+    --ctrl-main-h:72px;
+    --ctrl-h: var(--ctrl-main-h);
+
+    --accent:#c0392b;
+    --dot-color: var(--accent);
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+
+    --dot-travel-x: 30vw;
+    --dot-travel-y: 22vh;
+  }
+
+  html, body{
+    width:100%; height:100%;
+    overflow:hidden;
+    background:#c8c4be;
+    font-family:'Noto Sans KR', -apple-system, sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+
+  .ctrl-panel{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:300;
+    padding-top:var(--safe-top);
+    background:rgba(248,245,240,0.97);
+    -webkit-backdrop-filter:blur(16px);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid rgba(0,0,0,0.09);
+    box-shadow:0 2px 12px rgba(0,0,0,0.08);
+  }
+  .ctrl-panel.hidden-panel{ display:none; }
+
+  .ctrl-inner{
+    display:flex;
+    align-items:center;
+    height:var(--ctrl-main-h);
+    padding:0 max(14px, var(--safe-left));
+    padding-right:max(14px, var(--safe-right));
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    justify-content:space-around;
+  }
+  .ctrl-inner::-webkit-scrollbar{ display:none; }
+
+  .ctrl-section{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:5px;
+    flex-shrink:0;
+  }
+  .sec-label{
+    font-size:9px;
+    letter-spacing:0.14em;
+    color:#aaa;
+    text-transform:uppercase;
+    font-weight:500;
+  }
+  .ctrl-sep{
+    width:1px; height:40px;
+    background:rgba(0,0,0,0.1);
+    flex-shrink:0;
+    margin:0 10px;
+  }
+
+  .btn-row{
+    display:flex;
+    border:1.5px solid #333;
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .tbtn{
+    background:transparent;
+    border:none;
+    min-width:54px;
+    height:38px;
+    padding:0 10px;
+    font-size:14px;
+    font-family:inherit;
+    cursor:pointer;
+    color:#333;
+    transition:background 0.15s, color 0.15s;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tbtn:not(:last-child){ border-right:1.5px solid #333; }
+  .tbtn.active{ background:#222; color:#f5f2ed; }
+  .tbtn.small{ min-width:46px; padding:0 8px; font-size:13px; }
+
+  .solo-btn{
+    background:transparent;
+    border:1.5px solid #333;
+    border-radius:8px;
+    height:38px;
+    padding:0 14px;
+    font-size:14px;
+    font-family:inherit;
+    cursor:pointer;
+    color:#333;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+    transition:background 0.15s, color 0.15s;
+  }
+  .solo-btn.danger{ border-color:var(--accent); color:var(--accent); }
+  .solo-btn.danger.on{ background:var(--accent); color:white; }
+
+  .stepper{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    height:38px;
+    padding:0 10px;
+    border:1.5px solid #333;
+    border-radius:8px;
+    background:transparent;
+  }
+  .step-val{
+    min-width:26px;
+    text-align:center;
+    font-family:-apple-system, monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:15px;
+    color:#222;
+  }
+  .arrow-col{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .arrow-btn{
+    width:26px;
+    height:16px;
+    border:1px solid rgba(0,0,0,0.35);
+    border-radius:6px;
+    background:rgba(255,255,255,0.55);
+    color:#222;
+    font-size:11px;
+    line-height:1;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .arrow-btn:active{ transform: translateY(0.5px); }
+
+  .timer-row{ display:flex; align-items:center; gap:8px; }
+  .tlabel{ font-size:11px; color:#bbb; }
+
+  .mode-only { display:none; }
+  .mode-bg .show-bg { display:flex; }
+  .mode-dot .show-dot { display:flex; }
+
+  .stage-bg{
+    position:fixed;
+    inset:0;
+    top: calc(var(--ctrl-h) + var(--safe-top));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#c8c4be;
+    padding-bottom:var(--safe-bottom);
+    transition:top 0.25s ease;
+  }
+  body.fullscreen-mode .stage-bg{ top:0; }
+
+  .stage{
+    position:relative;
+    overflow:hidden;
+    border-radius:12px;
+    box-shadow:0 8px 40px rgba(0,0,0,0.22), 0 2px 8px rgba(0,0,0,0.12);
+    transition:width 0.35s cubic-bezier(.4,0,.2,1), height 0.35s cubic-bezier(.4,0,.2,1);
+    touch-action:none;
+  }
+
+  .stripes-wrap, .stripes-wrap-v, .grid-wrap{
+    position:absolute;
+    inset:-140px;
+    background-repeat:repeat;
+    will-change:background-position;
+  }
+
+  .stripes-wrap{
+    background-color:var(--bg);
+    background-image:repeating-linear-gradient(
+      to bottom,
+      var(--stripe-dark) 0,
+      var(--stripe-dark) calc(var(--stripe-width) + var(--stripe-gap)),
+      var(--stripe-light) calc(var(--stripe-width) + var(--stripe-gap)),
+      var(--stripe-light) calc(2 * (var(--stripe-width) + var(--stripe-gap)))
+    );
+    background-size:100% var(--period);
+    background-position:0 0;
+  }
+
+  .stripes-wrap-v{
+    background-color:var(--bg);
+    background-image:repeating-linear-gradient(
+      to right,
+      var(--stripe-dark) 0,
+      var(--stripe-dark) calc(var(--stripe-width) + var(--stripe-gap)),
+      var(--stripe-light) calc(var(--stripe-width) + var(--stripe-gap)),
+      var(--stripe-light) calc(2 * (var(--stripe-width) + var(--stripe-gap)))
+    );
+    background-size:var(--period) 100%;
+    background-position:0 0;
+  }
+
+  .grid-wrap{
+    background-color: var(--grid-light);
+    background-image:
+      linear-gradient(45deg,
+        var(--grid-dark) 25%,
+        transparent 25%,
+        transparent 75%,
+        var(--grid-dark) 75%,
+        var(--grid-dark) 100%),
+      linear-gradient(45deg,
+        var(--grid-dark) 25%,
+        transparent 25%,
+        transparent 75%,
+        var(--grid-dark) 75%,
+        var(--grid-dark) 100%);
+    background-size: calc(var(--grid-step) * 2) calc(var(--grid-step) * 2);
+    background-position: 0 0, var(--grid-step) var(--grid-step);
+  }
+
+  .grid-wrap.square-pattern{
+    background-color: var(--grid-light);
+    background-image:
+      linear-gradient(45deg,
+        var(--grid-dark) 25%,
+        transparent 25%,
+        transparent 75%,
+        var(--grid-dark) 75%,
+        var(--grid-dark) 100%),
+      linear-gradient(45deg,
+        var(--grid-dark) 25%,
+        transparent 25%,
+        transparent 75%,
+        var(--grid-dark) 75%,
+        var(--grid-dark) 100%);
+    background-size: calc(var(--grid-step) * 2) calc(var(--grid-step) * 2);
+    background-position: 0 0, var(--grid-step) var(--grid-step);
+  }
+
+  .grid-wrap.hex-pattern{
+    background-color:#fff;
+    /* 실제 벌집 육각 셀 + 규칙적인 점박이 배치: 검정 셀은 서로 인접하지 않는다. */
+    background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNTAuMDAwIDI1OS44MDgiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiNmZmZmZmYiLz48ZyBzdHJva2U9IiM3ZjdmN2YiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cG9seWdvbiBwb2ludHM9IjUwLjAwMCwwLjAwMCAyNS4wMDAsNDMuMzAxIC0yNS4wMDAsNDMuMzAxIC01MC4wMDAsMC4wMDAgLTI1LjAwMCwtNDMuMzAxIDI1LjAwMCwtNDMuMzAxIiBmaWxsPSIjMDAwMDAwIi8+PHBvbHlnb24gcG9pbnRzPSI1MC4wMDAsODYuNjAzIDI1LjAwMCwxMjkuOTA0IC0yNS4wMDAsMTI5LjkwNCAtNTAuMDAwLDg2LjYwMyAtMjUuMDAwLDQzLjMwMSAyNS4wMDAsNDMuMzAxIiBmaWxsPSIjZmZmZmZmIi8+PHBvbHlnb24gcG9pbnRzPSI1MC4wMDAsMTczLjIwNSAyNS4wMDAsMjE2LjUwNiAtMjUuMDAwLDIxNi41MDYgLTUwLjAwMCwxNzMuMjA1IC0yNS4wMDAsMTI5LjkwNCAyNS4wMDAsMTI5LjkwNCIgZmlsbD0iI2ZmZmZmZiIvPjxwb2x5Z29uIHBvaW50cz0iNTAuMDAwLDI1OS44MDggMjUuMDAwLDMwMy4xMDkgLTI1LjAwMCwzMDMuMTA5IC01MC4wMDAsMjU5LjgwOCAtMjUuMDAwLDIxNi41MDYgMjUuMDAwLDIxNi41MDYiIGZpbGw9IiMwMDAwMDAiLz48cG9seWdvbiBwb2ludHM9IjEyNS4wMDAsLTQzLjMwMSAxMDAuMDAwLDAuMDAwIDUwLjAwMCwwLjAwMCAyNS4wMDAsLTQzLjMwMSA1MC4wMDAsLTg2LjYwMyAxMDAuMDAwLC04Ni42MDMiIGZpbGw9IiNmZmZmZmYiLz48cG9seWdvbiBwb2ludHM9IjEyNS4wMDAsNDMuMzAxIDEwMC4wMDAsODYuNjAzIDUwLjAwMCw4Ni42MDMgMjUuMDAwLDQzLjMwMSA1MC4wMDAsMC4wMDAgMTAwLjAwMCwwLjAwMCIgZmlsbD0iI2ZmZmZmZiIvPjxwb2x5Z29uIHBvaW50cz0iMTI1LjAwMCwxMjkuOTA0IDEwMC4wMDAsMTczLjIwNSA1MC4wMDAsMTczLjIwNSAyNS4wMDAsMTI5LjkwNCA1MC4wMDAsODYuNjAzIDEwMC4wMDAsODYuNjAzIiBmaWxsPSIjMDAwMDAwIi8+PHBvbHlnb24gcG9pbnRzPSIxMjUuMDAwLDIxNi41MDYgMTAwLjAwMCwyNTkuODA4IDUwLjAwMCwyNTkuODA4IDI1LjAwMCwyMTYuNTA2IDUwLjAwMCwxNzMuMjA1IDEwMC4wMDAsMTczLjIwNSIgZmlsbD0iI2ZmZmZmZiIvPjxwb2x5Z29uIHBvaW50cz0iMTI1LjAwMCwzMDMuMTA5IDEwMC4wMDAsMzQ2LjQxMCA1MC4wMDAsMzQ2LjQxMCAyNS4wMDAsMzAzLjEwOSA1MC4wMDAsMjU5LjgwOCAxMDAuMDAwLDI1OS44MDgiIGZpbGw9IiNmZmZmZmYiLz48cG9seWdvbiBwb2ludHM9IjIwMC4wMDAsMC4wMDAgMTc1LjAwMCw0My4zMDEgMTI1LjAwMCw0My4zMDEgMTAwLjAwMCwwLjAwMCAxMjUuMDAwLC00My4zMDEgMTc1LjAwMCwtNDMuMzAxIiBmaWxsPSIjMDAwMDAwIi8+PHBvbHlnb24gcG9pbnRzPSIyMDAuMDAwLDg2LjYwMyAxNzUuMDAwLDEyOS45MDQgMTI1LjAwMCwxMjkuOTA0IDEwMC4wMDAsODYuNjAzIDEyNS4wMDAsNDMuMzAxIDE3NS4wMDAsNDMuMzAxIiBmaWxsPSIjZmZmZmZmIi8+PHBvbHlnb24gcG9pbnRzPSIyMDAuMDAwLDE3My4yMDUgMTc1LjAwMCwyMTYuNTA2IDEyNS4wMDAsMjE2LjUwNiAxMDAuMDAwLDE3My4yMDUgMTI1LjAwMCwxMjkuOTA0IDE3NS4wMDAsMTI5LjkwNCIgZmlsbD0iI2ZmZmZmZiIvPjxwb2x5Z29uIHBvaW50cz0iMjAwLjAwMCwyNTkuODA4IDE3NS4wMDAsMzAzLjEwOSAxMjUuMDAwLDMwMy4xMDkgMTAwLjAwMCwyNTkuODA4IDEyNS4wMDAsMjE2LjUwNiAxNzUuMDAwLDIxNi41MDYiIGZpbGw9IiMwMDAwMDAiLz48L2c+PC9zdmc+");
+    background-repeat:repeat;
+    background-size:var(--grid-hex-w) var(--grid-hex-h);
+    background-position:0 0;
+  }
+
+  @keyframes moveUp    { 0%{background-position:0 0} 100%{background-position:0 calc(-1 * var(--period))} }
+  @keyframes moveDown  { 0%{background-position:0 0} 100%{background-position:0 var(--period)} }
+  @keyframes moveLeft  { 0%{background-position:0 0} 100%{background-position:calc(-1 * var(--period)) 0} }
+  @keyframes moveRight { 0%{background-position:0 0} 100%{background-position:var(--period) 0} }
+
+  .stripes-wrap.up     { animation:moveUp var(--speed) linear infinite; }
+  .stripes-wrap.down   { animation:moveDown var(--speed) linear infinite; }
+  .stripes-wrap-v.left { animation:moveLeft var(--speed) linear infinite; }
+  .stripes-wrap-v.right{ animation:moveRight var(--speed) linear infinite; }
+
+  .stripes-wrap.paused,
+  .stripes-wrap-v.paused{ animation-play-state:paused; }
+
+  .hidden{ display:none !important; }
+
+  .red-dot{
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:var(--dot-size);
+    height:var(--dot-size);
+    background: var(--dot-color);
+    border-radius:50%;
+    box-shadow:0 0 0 4px rgba(192,57,43,0.2), 0 0 20px rgba(192,57,43,0.45);
+    z-index:50;
+    transform:translate(-50%, -50%);
+    will-change:transform;
+  }
+  .red-dot::after{
+    content:'';
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:6px; height:6px;
+    background:rgba(255,255,255,0.7);
+    border-radius:50%;
+  }
+
+  @keyframes dotVertical {
+    0%   { transform: translate(-50%, calc(-50% - var(--dot-travel-y))); }
+    100% { transform: translate(-50%, calc(-50% + var(--dot-travel-y))); }
+  }
+  @keyframes dotHorizontal {
+    0%   { transform: translate(calc(-50% - var(--dot-travel-x)), -50%); }
+    100% { transform: translate(calc(-50% + var(--dot-travel-x)), -50%); }
+  }
+  @keyframes dotDiagDown {
+    0%   { transform: translate(calc(-50% - var(--dot-travel-x)), calc(-50% - var(--dot-travel-y))); }
+    100% { transform: translate(calc(-50% + var(--dot-travel-x)), calc(-50% + var(--dot-travel-y))); }
+  }
+  @keyframes dotDiagUp {
+    0%   { transform: translate(calc(-50% - var(--dot-travel-x)), calc(-50% + var(--dot-travel-y))); }
+    100% { transform: translate(calc(-50% + var(--dot-travel-x)), calc(-50% - var(--dot-travel-y))); }
+  }
+
+  /* 점은 전 구간에서 가감속 없이 항상 정속으로 이동한다. */
+  .red-dot.move-vertical{ animation: dotVertical var(--speed) linear infinite alternate; }
+  .red-dot.move-horizontal{ animation: dotHorizontal var(--speed) linear infinite alternate; }
+  .red-dot.move-diag-down{ animation: dotDiagDown var(--speed) linear infinite alternate; }
+  .red-dot.move-diag-up{ animation: dotDiagUp var(--speed) linear infinite alternate; }
+  .red-dot.dot-paused{ animation-play-state:paused; }
+
+  .pause-overlay{
+    position:absolute; inset:0;
+    background:rgba(240,237,232,0.5);
+    display:flex; align-items:center; justify-content:center;
+    z-index:70; opacity:0; pointer-events:none;
+    transition:opacity 0.2s;
+  }
+  .pause-overlay.show{ opacity:1; pointer-events:auto; }
+  .pause-icon{ font-size:56px; color:rgba(0,0,0,0.2); }
+
+  .end-overlay{
+    position:absolute; inset:0;
+    background:rgba(240,237,232,0.94);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    z-index:80; gap:14px;
+    opacity:0; pointer-events:none;
+    transition:opacity 0.3s;
+  }
+  .end-overlay.show{ opacity:1; pointer-events:auto; }
+  .end-icon{ font-size:52px; }
+  .end-title{ font-size:24px; font-weight:500; color:#222; }
+  .end-sub{ font-size:15px; color:#999; }
+  .end-restart{
+    margin-top:8px;
+    background:#222; color:#f5f2ed;
+    border:none; border-radius:12px;
+    padding:14px 36px;
+    font-size:17px; font-family:inherit; cursor:pointer;
+  }
+
+  .touch-hint{
+    position:absolute; bottom:14px; left:50%;
+    transform:translateX(-50%);
+    padding:7px 12px; border-radius:999px;
+    font-size:12px; color:rgba(255,255,255,0.95);
+    background:rgba(0,0,0,0.35);
+    backdrop-filter:blur(10px);
+    pointer-events:none;
+    transition:opacity 0.4s; white-space:nowrap; z-index:60;
+  }
+</style>
+</head>
+
+<body class="mode-bg">
+<div class="ctrl-panel">
+  <div class="ctrl-inner" id="controls">
+
+    <div class="ctrl-section">
+      <span class="sec-label">모드</span>
+      <div class="btn-row">
+        <button class="tbtn active" id="modeBgBtn" onclick="setMode('bg')">배경 움직임</button>
+        <button class="tbtn" id="modeDotBtn" onclick="setMode('dot')">점 움직임</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sep show-bg mode-only"></div>
+
+    <div class="ctrl-section show-bg mode-only">
+      <span class="sec-label">방향</span>
+      <div class="btn-row">
+        <button class="tbtn active" id="btnUp" onclick="setDir('up')">↑ 위</button>
+        <button class="tbtn" id="btnDown" onclick="setDir('down')">↓ 아래</button>
+        <button class="tbtn" id="btnLeft" onclick="setDir('left')">← 왼쪽</button>
+        <button class="tbtn" id="btnRight" onclick="setDir('right')">→ 오른쪽</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sep show-dot mode-only"></div>
+
+    <div class="ctrl-section show-dot mode-only">
+      <span class="sec-label">점 이동</span>
+      <div class="btn-row">
+        <button class="tbtn active" id="dotVerticalBtn" onclick="setDotMotion('vertical')">상하</button>
+        <button class="tbtn" id="dotHorizontalBtn" onclick="setDotMotion('horizontal')">좌우</button>
+        <button class="tbtn" id="dotDiagDownBtn" onclick="setDotMotion('diagDown')">↘ 대각선</button>
+        <button class="tbtn" id="dotDiagUpBtn" onclick="setDotMotion('diagUp')">↗ 대각선</button>
+        <button class="tbtn" id="dotRandomBtn" onclick="setDotMotion('random')">랜덤</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sep show-dot mode-only"></div>
+
+    <div class="ctrl-section show-dot mode-only">
+      <span class="sec-label">체크 간격</span>
+      <div class="timer-row">
+        <div class="stepper">
+          <span class="step-val" id="gridGapVal">1</span>
+          <div class="arrow-col">
+            <button class="arrow-btn" onclick="changeGridGap(1)">▲</button>
+            <button class="arrow-btn" onclick="changeGridGap(-1)">▼</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrl-sep show-dot mode-only"></div>
+
+    <div class="ctrl-section show-dot mode-only">
+      <span class="sec-label">격자 모양</span>
+      <div class="btn-row">
+        <button class="tbtn active" id="gridSquareBtn" onclick="setGridPatternShape('square')">사각형</button>
+        <button class="tbtn" id="gridHexBtn" onclick="setGridPatternShape('hex')">육각형</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sep"></div>
+
+    <div class="ctrl-section">
+      <span class="sec-label">속도</span>
+      <div class="timer-row">
+        <div class="stepper">
+          <span class="step-val" id="speedVal">1</span>
+          <div class="arrow-col">
+            <button class="arrow-btn" onclick="changeSpeed(1)">▲</button>
+            <button class="arrow-btn" onclick="changeSpeed(-1)">▼</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrl-sep"></div>
+
+    <div class="ctrl-section">
+      <span class="sec-label">시간</span>
+      <div class="timer-row">
+        <div class="stepper">
+          <span class="step-val" id="timeVal">1</span>
+          <div class="arrow-col">
+            <button class="arrow-btn" onclick="changeMinutes(1)">▲</button>
+            <button class="arrow-btn" onclick="changeMinutes(-1)">▼</button>
+          </div>
+        </div>
+        <span class="tlabel">분</span>
+        <button class="solo-btn" onclick="resetCountdown()">↺</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sep"></div>
+
+    <div class="ctrl-section">
+      <span class="sec-label">제어</span>
+      <button class="solo-btn danger" id="btnPause" onclick="handleMainButton()">▶ 시작</button>
+    </div>
+
+    <div class="ctrl-sep"></div>
+
+    <div class="ctrl-section">
+      <span class="sec-label">화면</span>
+      <button class="solo-btn" id="btnFullscreen" onclick="toggleFullscreen()">⛶ 전체화면</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="stage-bg">
+  <div class="stage" id="stage"
+    ontouchstart="ts=event.touches[0].clientY"
+    ontouchend="stageTouch(event)"
+    onclick="togglePause()">
+
+    <div class="stripes-wrap up" id="stripesH"></div>
+    <div class="stripes-wrap-v hidden" id="stripesV"></div>
+    <div class="grid-wrap square-pattern hidden" id="gridBg"></div>
+    <div class="red-dot" id="redDot"></div>
+
+    <div class="pause-overlay" id="pauseOverlay"><div class="pause-icon">⏸</div></div>
+
+    <div class="end-overlay" id="endOverlay">
+      <div class="end-icon">🎯</div>
+      <div class="end-title">훈련 완료!</div>
+      <div class="end-sub" id="endSub">집중 훈련이 끝났습니다.</div>
+      <button class="end-restart" onclick="resetCountdown()">↺ 다시 시작</button>
+    </div>
+
+    <div class="touch-hint" id="touchHint">탭하여 일시정지 / 재개</div>
+  </div>
+</div>
+
+<script>
+  const stripesH    = document.getElementById('stripesH');
+  const stripesV    = document.getElementById('stripesV');
+  const gridBg      = document.getElementById('gridBg');
+  const redDot      = document.getElementById('redDot');
+  const btnPauseEl  = document.getElementById('btnPause');
+  const btnFsEl     = document.getElementById('btnFullscreen');
+  const ctrlPanel   = document.querySelector('.ctrl-panel');
+
+  const pauseOvl    = document.getElementById('pauseOverlay');
+  const endOvl      = document.getElementById('endOverlay');
+  const endSubEl    = document.getElementById('endSub');
+  const touchHint   = document.getElementById('touchHint');
+  const stage       = document.getElementById('stage');
+
+  const modeBtns = {
+    bg: document.getElementById('modeBgBtn'),
+    dot: document.getElementById('modeDotBtn')
+  };
+
+  const dirBtns = {
+    up:document.getElementById('btnUp'),
+    down:document.getElementById('btnDown'),
+    left:document.getElementById('btnLeft'),
+    right:document.getElementById('btnRight')
+  };
+
+  const dotMotionBtns = {
+    vertical: document.getElementById('dotVerticalBtn'),
+    horizontal: document.getElementById('dotHorizontalBtn'),
+    diagDown: document.getElementById('dotDiagDownBtn'),
+    diagUp: document.getElementById('dotDiagUpBtn'),
+    random: document.getElementById('dotRandomBtn')
+  };
+
+  const gridShapeBtns = {
+    square: document.getElementById('gridSquareBtn'),
+    hex: document.getElementById('gridHexBtn')
+  };
+
+  const SPACE_CYCLE_MOTIONS = ['vertical', 'horizontal', 'diagDown', 'diagUp'];
+  const BG_CYCLE_DIRECTIONS = ['up', 'down', 'left', 'right'];
+
+  // 화면에 표시되는 속도 단계는 그대로 유지한다.
+  // 배경 움직임 모드는 기존 수정본보다 1.5배 빠르게, 점은 기존 속도 스케일을 유지한다.
+  const MOTION_SPEED_SCALE = 0.5;
+  const BG_SPEED_MULTIPLIER = 1.5;
+  const DOT_SPEED_SCALE = 0.5;
+  const RANDOM_DOT_MIN_SEGMENT_MS = 5000;
+  const RANDOM_DOT_MAX_SEGMENT_MS = 12000;
+
+  let paused = true;
+  let cdLeft = 0;
+  let cdActive = false;
+  let cdTmr = null;
+  let ts = 0;
+  let training = false;
+
+  let speedLevel = 1;
+  let minuteValue = 1;
+  let gridGapLevel = 1;
+  let gridPatternShape = 'square';
+
+  let mode = 'bg';
+  let bgDirection = 'up';
+  let dotMotion = 'vertical';
+
+  let randomAnimId = null;
+  let randomLastTs = null;
+  let randomDotX = 0;
+  let randomDotY = 0;
+  let randomDotVX = 0;
+  let randomDotVY = 0;
+  let randomDotNextTurnAt = 0;
+
+  let randomBgAnimId = null;
+  let randomBgLastTs = null;
+  let randomBgX = 0;
+  let randomBgY = 0;
+  let randomBgVX = 0;
+  let randomBgVY = 0;
+  let randomBgNextTurnAt = 0;
+
+  function stageTouch(e){
+    e.preventDefault();
+    if (Math.abs(e.changedTouches[0].clientY - ts) < 12) togglePause();
+  }
+
+  function setDir(d){
+    bgDirection = d;
+    const isLR = d === 'left' || d === 'right';
+
+    stopRandomDot();
+    stopRandomBackground(true);
+
+    gridBg.classList.add('hidden');
+    stripesH.classList.toggle('hidden', isLR);
+    stripesV.classList.toggle('hidden', !isLR);
+
+    stripesH.classList.remove('up','down');
+    stripesV.classList.remove('left','right');
+
+    if (!isLR) stripesH.classList.add(d);
+    else stripesV.classList.add(d);
+
+    Object.entries(dirBtns).forEach(([k,b]) => b.classList.toggle('active', k === d));
+    syncMotionState();
+  }
+
+  function clearDotAnimationClasses(){
+    redDot.classList.remove('move-vertical','move-horizontal','move-diag-down','move-diag-up','dot-paused');
+  }
+
+  function getGridStepPx(){
+    const styles = getComputedStyle(document.documentElement);
+    const checkSize = parseFloat(styles.getPropertyValue('--grid-check-size')) || 16;
+    const gap = parseFloat(styles.getPropertyValue('--grid-gap')) || 18;
+    return checkSize + gap;
+  }
+
+  function positionRandomBackground(){
+    if (gridPatternShape === 'hex') {
+      gridBg.style.backgroundPosition =
+        `${randomBgX.toFixed(1)}px ${randomBgY.toFixed(1)}px`;
+      return;
+    }
+
+    const step = getGridStepPx();
+    gridBg.style.backgroundPosition =
+      `${randomBgX.toFixed(1)}px ${randomBgY.toFixed(1)}px, ${(randomBgX + step).toFixed(1)}px ${(randomBgY + step).toFixed(1)}px`;
+  }
+
+  function resetRandomBackground(){
+    randomBgX = 0;
+    randomBgY = 0;
+    randomBgVX = 0;
+    randomBgVY = 0;
+    positionRandomBackground();
+  }
+
+  function scheduleNextRandomBgTurn(timestamp = performance.now()){
+    randomBgNextTurnAt = timestamp + 2500 + Math.random() * 4500;
+  }
+
+  function setRandomBackgroundDirection(){
+    const angle = Math.random() * Math.PI * 2;
+    const speedPx = (4 + Math.random() * 8) * MOTION_SPEED_SCALE;
+    randomBgVX = Math.cos(angle) * speedPx;
+    randomBgVY = Math.sin(angle) * speedPx;
+  }
+
+  function stopRandomBackground(reset = false){
+    if (randomBgAnimId) {
+      cancelAnimationFrame(randomBgAnimId);
+      randomBgAnimId = null;
+    }
+    randomBgLastTs = null;
+    if (reset) resetRandomBackground();
+  }
+
+  function stepRandomBackground(timestamp){
+    if (mode !== 'dot' || dotMotion !== 'random' || paused || !training) {
+      randomBgAnimId = null;
+      return;
+    }
+
+    if (randomBgLastTs == null) randomBgLastTs = timestamp;
+    const dt = Math.min(0.05, Math.max(0.008, (timestamp - randomBgLastTs) / 1000 || 0.016));
+    randomBgLastTs = timestamp;
+
+    if (timestamp >= randomBgNextTurnAt) {
+      setRandomBackgroundDirection();
+      scheduleNextRandomBgTurn(timestamp);
+    }
+
+    randomBgX += randomBgVX * dt;
+    randomBgY += randomBgVY * dt;
+
+    const styles = getComputedStyle(document.documentElement);
+    const wrapX = gridPatternShape === 'hex'
+      ? Math.max(40, parseFloat(styles.getPropertyValue('--grid-hex-w')) || 80)
+      : Math.max(20, getGridStepPx() * 2);
+    const wrapY = gridPatternShape === 'hex'
+      ? Math.max(60, parseFloat(styles.getPropertyValue('--grid-hex-h')) || 140)
+      : Math.max(20, getGridStepPx() * 2);
+    randomBgX = ((randomBgX % wrapX) + wrapX) % wrapX;
+    randomBgY = ((randomBgY % wrapY) + wrapY) % wrapY;
+
+    positionRandomBackground();
+    randomBgAnimId = requestAnimationFrame(stepRandomBackground);
+  }
+
+  function startRandomBackground(reset = false){
+    stopRandomBackground(false);
+
+    if (reset || (!randomBgVX && !randomBgVY)) {
+      if (reset) {
+        randomBgX = 0;
+        randomBgY = 0;
+      }
+      setRandomBackgroundDirection();
+      scheduleNextRandomBgTurn();
+    }
+
+    positionRandomBackground();
+
+    if (mode !== 'dot' || dotMotion !== 'random') return;
+    if (paused || !training) return;
+
+    randomBgAnimId = requestAnimationFrame(stepRandomBackground);
+  }
+
+  function positionRandomDot(){
+    redDot.style.transform = `translate(calc(-50% + ${randomDotX.toFixed(1)}px), calc(-50% + ${randomDotY.toFixed(1)}px))`;
+  }
+
+  function getRandomDotBounds(){
+    const rect = stage.getBoundingClientRect();
+    const dotSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dot-size')) || 20;
+    return {
+      maxX: Math.max(30, rect.width / 2 - dotSize / 2),
+      maxY: Math.max(25, rect.height / 2 - dotSize / 2)
+    };
+  }
+
+  function getRandomDotSpeedPx(){
+    const { maxX, maxY } = getRandomDotBounds();
+    const seconds = getSpeedSeconds();
+    const travelBase = Math.max(120, Math.min(maxX, maxY) * 2);
+    return travelBase / Math.max(0.35, seconds);
+  }
+
+  function applyRandomDotSpeedMagnitude(){
+    const mag = Math.hypot(randomDotVX, randomDotVY);
+    const nextMag = getRandomDotSpeedPx();
+
+    if (!mag) {
+      setRandomDirection();
+      return;
+    }
+
+    const scale = nextMag / mag;
+    randomDotVX *= scale;
+    randomDotVY *= scale;
+  }
+
+  function getRandomDotBoundaryTimeSec(vx, vy){
+    const { maxX, maxY } = getRandomDotBounds();
+    let tx = Infinity;
+    let ty = Infinity;
+
+    if (vx > 0) tx = (maxX - randomDotX) / vx;
+    else if (vx < 0) tx = (-maxX - randomDotX) / vx;
+
+    if (vy > 0) ty = (maxY - randomDotY) / vy;
+    else if (vy < 0) ty = (-maxY - randomDotY) / vy;
+
+    return Math.max(0, Math.min(tx, ty));
+  }
+
+  function isRandomDotDirectionLongEnough(vx, vy){
+    const minSeconds = RANDOM_DOT_MIN_SEGMENT_MS / 1000;
+    return getRandomDotBoundaryTimeSec(vx, vy) >= minSeconds;
+  }
+
+  function setRandomDirection(){
+    const speedPx = getRandomDotSpeedPx();
+    let chosenVX = 0;
+    let chosenVY = 0;
+
+    for (let i = 0; i < 120; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const vx = Math.cos(angle) * speedPx;
+      const vy = Math.sin(angle) * speedPx;
+
+      if (Math.abs(Math.cos(angle)) < 0.25 || Math.abs(Math.sin(angle)) < 0.25) continue;
+      if (!isRandomDotDirectionLongEnough(vx, vy)) continue;
+
+      chosenVX = vx;
+      chosenVY = vy;
+      break;
+    }
+
+    // 극단적으로 작은 화면에서도 정지하지 않도록 중앙 방향을 안전한 fallback으로 사용한다.
+    if (!chosenVX && !chosenVY) {
+      const angle = Math.atan2(-randomDotY, -randomDotX) || (Math.random() * Math.PI * 2);
+      chosenVX = Math.cos(angle) * speedPx;
+      chosenVY = Math.sin(angle) * speedPx;
+    }
+
+    randomDotVX = chosenVX;
+    randomDotVY = chosenVY;
+  }
+
+  function scheduleNextRandomDotTurn(timestamp = performance.now()){
+    const range = RANDOM_DOT_MAX_SEGMENT_MS - RANDOM_DOT_MIN_SEGMENT_MS;
+    randomDotNextTurnAt = timestamp + RANDOM_DOT_MIN_SEGMENT_MS + Math.random() * range;
+  }
+
+  function randomizeVelocityMidPath(){
+    const speedPx = getRandomDotSpeedPx();
+    const prevAngle = Math.atan2(randomDotVY, randomDotVX);
+    let chosenVX = 0;
+    let chosenVY = 0;
+
+    for (let i = 0; i < 120; i++) {
+      const candidate = Math.random() * Math.PI * 2;
+      const diff = Math.abs(Math.atan2(Math.sin(candidate - prevAngle), Math.cos(candidate - prevAngle)));
+      const vx = Math.cos(candidate) * speedPx;
+      const vy = Math.sin(candidate) * speedPx;
+
+      if (diff < 0.45) continue;
+      if (Math.abs(Math.cos(candidate)) < 0.20 || Math.abs(Math.sin(candidate)) < 0.20) continue;
+      if (!isRandomDotDirectionLongEnough(vx, vy)) continue;
+
+      chosenVX = vx;
+      chosenVY = vy;
+      break;
+    }
+
+    // 제한 시간이 끝났다면 반드시 방향을 바꾼다.
+    // 현재 위치에서 5초 이상 확보되는 랜덤 방향을 찾기 어려운 경우에는
+    // 화면 중앙 쪽으로 향하게 해 다음 구간의 최소 이동 시간을 확보한다.
+    if (!chosenVX && !chosenVY) {
+      let angle = Math.atan2(-randomDotY, -randomDotX);
+      if (!Number.isFinite(angle) || (Math.abs(randomDotX) < 0.001 && Math.abs(randomDotY) < 0.001)) {
+        angle = prevAngle + Math.PI / 2;
+      }
+      chosenVX = Math.cos(angle) * speedPx;
+      chosenVY = Math.sin(angle) * speedPx;
+    }
+
+    randomDotVX = chosenVX;
+    randomDotVY = chosenVY;
+  }
+
+  function randomizeVelocityAfterWallBounce(hitX, hitY){
+    const speedPx = getRandomDotSpeedPx();
+    let chosenVX = 0;
+    let chosenVY = 0;
+
+    for (let i = 0; i < 120; i++) {
+      const candidate = Math.random() * Math.PI * 2;
+      const unitVX = Math.cos(candidate);
+      const unitVY = Math.sin(candidate);
+      const vx = unitVX * speedPx;
+      const vy = unitVY * speedPx;
+
+      if (hitX === 'right' && unitVX >= -0.20) continue;
+      if (hitX === 'left'  && unitVX <=  0.20) continue;
+      if (hitY === 'bottom' && unitVY >= -0.20) continue;
+      if (hitY === 'top'    && unitVY <=  0.20) continue;
+      if (!isRandomDotDirectionLongEnough(vx, vy)) continue;
+
+      chosenVX = vx;
+      chosenVY = vy;
+      break;
+    }
+
+    if (!chosenVX && !chosenVY) {
+      const angle = Math.atan2(-randomDotY, -randomDotX);
+      chosenVX = Math.cos(angle) * speedPx;
+      chosenVY = Math.sin(angle) * speedPx;
+    }
+
+    randomDotVX = chosenVX;
+    randomDotVY = chosenVY;
+  }
+
+  function stopRandomDot(){
+    if (randomAnimId) {
+      cancelAnimationFrame(randomAnimId);
+      randomAnimId = null;
+    }
+    randomLastTs = null;
+    redDot.style.transition = 'none';
+  }
+
+  function stepRandomDot(timestamp){
+    if (mode !== 'dot' || dotMotion !== 'random' || paused || !training) {
+      randomAnimId = null;
+      return;
+    }
+
+    if (randomLastTs == null) {
+      randomLastTs = timestamp;
+    }
+
+    const dt = Math.min(0.032, Math.max(0.008, (timestamp - randomLastTs) / 1000 || 0.016));
+    randomLastTs = timestamp;
+
+    randomDotX += randomDotVX * dt;
+    randomDotY += randomDotVY * dt;
+
+    const { maxX, maxY } = getRandomDotBounds();
+
+    if (timestamp >= randomDotNextTurnAt) {
+      randomizeVelocityMidPath();
+      scheduleNextRandomDotTurn(timestamp);
+    }
+
+    let hitX = null;
+    let hitY = null;
+
+    if (randomDotX >= maxX) {
+      randomDotX = maxX;
+      hitX = 'right';
+    } else if (randomDotX <= -maxX) {
+      randomDotX = -maxX;
+      hitX = 'left';
+    }
+
+    if (randomDotY >= maxY) {
+      randomDotY = maxY;
+      hitY = 'bottom';
+    } else if (randomDotY <= -maxY) {
+      randomDotY = -maxY;
+      hitY = 'top';
+    }
+
+    if (hitX || hitY) {
+      randomizeVelocityAfterWallBounce(hitX, hitY);
+      scheduleNextRandomDotTurn(timestamp);
+    }
+
+    positionRandomDot();
+    randomAnimId = requestAnimationFrame(stepRandomDot);
+  }
+
+  function startRandomDot(resetPosition = false){
+    stopRandomDot();
+
+    if (resetPosition) {
+      randomDotX = 0;
+      randomDotY = 0;
+      setRandomDirection();
+      scheduleNextRandomDotTurn();
+    } else if (!randomDotVX && !randomDotVY) {
+      setRandomDirection();
+      scheduleNextRandomDotTurn();
+    } else {
+      applyRandomDotSpeedMagnitude();
+      if (!randomDotNextTurnAt) scheduleNextRandomDotTurn();
+    }
+
+    positionRandomDot();
+
+    if (mode !== 'dot' || dotMotion !== 'random') return;
+    if (paused || !training) return;
+
+    randomAnimId = requestAnimationFrame(stepRandomDot);
+  }
+
+  function setDotMotion(type){
+    dotMotion = type;
+    stopRandomDot();
+    stopRandomBackground(type !== 'random');
+    clearDotAnimationClasses();
+
+    redDot.style.transition = 'none';
+
+    if (type === 'vertical') redDot.classList.add('move-vertical');
+    if (type === 'horizontal') redDot.classList.add('move-horizontal');
+    if (type === 'diagDown') redDot.classList.add('move-diag-down');
+    if (type === 'diagUp') redDot.classList.add('move-diag-up');
+    if (type === 'random') {
+      randomDotX = 0;
+      randomDotY = 0;
+      randomDotVX = 0;
+      randomDotVY = 0;
+      randomDotNextTurnAt = 0;
+      positionRandomDot();
+      startRandomBackground(true);
+    } else {
+      redDot.style.transform = 'translate(-50%, -50%)';
+    }
+
+    Object.entries(dotMotionBtns).forEach(([k,b]) => b.classList.toggle('active', k === type));
+    syncMotionState();
+  }
+
+  function cycleDotMotionBySpace(){
+    if (mode !== 'dot') return;
+    if (!training) return;
+    if (endOvl.classList.contains('show')) return;
+
+    const currentIdx = SPACE_CYCLE_MOTIONS.indexOf(dotMotion);
+    const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % SPACE_CYCLE_MOTIONS.length;
+    setDotMotion(SPACE_CYCLE_MOTIONS[nextIdx]);
+  }
+
+  function cycleBgDirectionBySpace(){
+    if (mode !== 'bg') return;
+    if (endOvl.classList.contains('show')) return;
+
+    const currentIdx = BG_CYCLE_DIRECTIONS.indexOf(bgDirection);
+    const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % BG_CYCLE_DIRECTIONS.length;
+    setDir(BG_CYCLE_DIRECTIONS[nextIdx]);
+  }
+
+  function setGridPatternGap(level){
+    const clamped = Math.max(1, Math.min(5, Number(level)));
+    gridGapLevel = clamped;
+
+    // 기존 5~10단계에서 사용하던 실제 체크 간격 범위를 유지하되,
+    // 화면 표시 단계만 1~5로 단순화한다.
+    // 1단계 = 기존 5단계 간격, 5단계 = 기존 10단계 간격.
+    const minGapPx = 18;
+    const maxGapPx = 38;
+    const gapPx = minGapPx + ((clamped - 1) * ((maxGapPx - minGapPx) / 4));
+    const stepPx = 16 + gapPx;
+    // 실제 정육각형 벌집 패턴 + 규칙적인 점박이 배치.
+    // 3색 격자 중 한 그룹만 검정으로 채워 검정 육각형끼리 붙지 않게 한다.
+    // 이 배치의 무봉제 반복 타일 비율은 1 : √3이다.
+    const hexW = stepPx * 2.2;
+    const hexH = hexW * Math.sqrt(3);
+
+    document.documentElement.style.setProperty('--grid-gap', gapPx + 'px');
+    document.documentElement.style.setProperty('--grid-hex-w', hexW.toFixed(1) + 'px');
+    document.documentElement.style.setProperty('--grid-hex-h', hexH.toFixed(1) + 'px');
+    document.getElementById('gridGapVal').textContent = clamped;
+
+    if (dotMotion === 'random') positionRandomBackground();
+    else resetRandomBackground();
+  }
+
+  function changeGridGap(delta){
+    setGridPatternGap(gridGapLevel + delta);
+  }
+
+  function setGridPatternShape(shape){
+    gridPatternShape = shape === 'hex' ? 'hex' : 'square';
+    gridBg.classList.remove('square-pattern', 'hex-pattern');
+    gridBg.classList.add(gridPatternShape === 'hex' ? 'hex-pattern' : 'square-pattern');
+    Object.entries(gridShapeBtns).forEach(([k,b]) => b.classList.toggle('active', k === gridPatternShape));
+
+    if (dotMotion === 'random') positionRandomBackground();
+    else resetRandomBackground();
+  }
+
+  function applyGridColor(){
+    document.documentElement.style.setProperty('--grid-dark', '#000000');
+    document.documentElement.style.setProperty('--grid-light', '#ffffff');
+    document.documentElement.style.setProperty('--dot-color', 'var(--accent)');
+  }
+
+  function setMode(nextMode){
+    mode = nextMode;
+    document.body.classList.toggle('mode-bg', mode === 'bg');
+    document.body.classList.toggle('mode-dot', mode === 'dot');
+
+    Object.entries(modeBtns).forEach(([k,b]) => b.classList.toggle('active', k === mode));
+
+    if (mode === 'bg') {
+      stopRandomDot();
+      stopRandomBackground(true);
+      gridBg.classList.add('hidden');
+      clearDotAnimationClasses();
+      redDot.style.transition = 'none';
+      redDot.style.transform = 'translate(-50%, -50%)';
+      setDir(bgDirection);
+    } else {
+      stripesH.classList.add('hidden');
+      stripesV.classList.add('hidden');
+      gridBg.classList.remove('hidden');
+      stripesH.classList.remove('up','down');
+      stripesV.classList.remove('left','right');
+      redDot.style.transition = 'none';
+      applyGridColor();
+      setGridPatternShape(gridPatternShape);
+      setDotMotion(dotMotion);
+      updateDotTravel();
+    }
+
+    setSpeed(speedLevel);
+    syncMotionState();
+  }
+
+  function setSpeed(v){
+    const minSpeed = 0.35;
+    const maxSpeed = 4.00;
+    const ratio = (v - 1) / 19;
+    const baseSeconds = maxSpeed - (ratio * (maxSpeed - minSpeed));
+    const modeSeconds = mode === 'dot' ? baseSeconds * 1.5 : baseSeconds;
+    const effectiveScale = mode === 'dot'
+      ? MOTION_SPEED_SCALE * DOT_SPEED_SCALE
+      : MOTION_SPEED_SCALE * BG_SPEED_MULTIPLIER;
+    const seconds = modeSeconds / effectiveScale;
+    document.documentElement.style.setProperty('--speed', seconds.toFixed(2) + 's');
+
+    if (mode === 'dot' && dotMotion === 'random') {
+      applyRandomDotSpeedMagnitude();
+      if (training && !paused) {
+        startRandomDot(false);
+      }
+    }
+  }
+
+  function getSpeedSeconds(){
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--speed').trim();
+    const val = parseFloat(raw);
+    return Number.isFinite(val) ? val : 4.0;
+  }
+
+  function setStripeColor(){
+    document.documentElement.style.setProperty('--stripe-dark', '#000000');
+    document.documentElement.style.setProperty('--stripe-light', '#ffffff');
+    document.documentElement.style.setProperty('--dot-color', 'var(--accent)');
+  }
+
+  function setSpeedLevel(level){
+    speedLevel = Math.max(1, Math.min(10, Number(level)));
+    document.getElementById('speedVal').textContent = speedLevel;
+    setSpeed(speedLevel);
+  }
+
+  function changeSpeed(delta){
+    setSpeedLevel(speedLevel + delta);
+  }
+
+  function changeMinutes(delta){
+    minuteValue = Math.max(1, Math.min(120, minuteValue + delta));
+    document.getElementById('timeVal').textContent = minuteValue;
+  }
+
+  function isFullscreen(){
+    return !!document.fullscreenElement;
+  }
+
+  function syncFullscreenUI(){
+    const fs = isFullscreen();
+    document.body.classList.toggle('fullscreen-mode', fs);
+    ctrlPanel.classList.toggle('hidden-panel', fs);
+    btnFsEl.textContent = fs ? '🡼 전체화면 종료' : '⛶ 전체화면';
+    setStageFull();
+  }
+
+  async function toggleFullscreen(){
+    try {
+      if (isFullscreen()) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch(err) {
+      console.error('전체화면 전환 실패', err);
+    }
+  }
+
+  async function enterFullscreenForStart(){
+    if (isFullscreen()) return true;
+    try {
+      await document.documentElement.requestFullscreen();
+      return true;
+    } catch(err) {
+      console.log('시작 시 전체화면 진입 실패:', err);
+      return false;
+    }
+  }
+
+  function avail(){
+    const ch = ctrlPanel.classList.contains('hidden-panel') ? 0 : ctrlPanel.offsetHeight;
+    return { w: window.innerWidth, h: window.innerHeight - ch };
+  }
+
+  function updateDotTravel(){
+    const a = avail();
+
+    const baseX = Math.max(60, Math.floor(a.w * 0.40));
+    const baseY = Math.max(50, Math.floor(a.h * 0.34));
+
+    const tx = Math.max(30, baseX);
+    const ty = Math.max(25, baseY);
+
+    document.documentElement.style.setProperty('--dot-travel-x', tx + 'px');
+    document.documentElement.style.setProperty('--dot-travel-y', ty + 'px');
+
+    if (dotMotion === 'random') {
+      const { maxX, maxY } = getRandomDotBounds();
+      randomDotX = Math.max(-maxX, Math.min(maxX, randomDotX));
+      randomDotY = Math.max(-maxY, Math.min(maxY, randomDotY));
+      positionRandomDot();
+      applyRandomDotSpeedMagnitude();
+    }
+  }
+
+  function setStageFull(){
+    const a = avail();
+    stage.style.width = a.w + 'px';
+    stage.style.height = a.h + 'px';
+    stage.style.borderRadius = '0';
+    updateDotTravel();
+
+    if (mode === 'dot' && dotMotion === 'random' && training && !paused) {
+      startRandomDot(false);
+      startRandomBackground(false);
+    }
+  }
+
+  window.addEventListener('resize', setStageFull);
+  window.addEventListener('orientationchange', () => setTimeout(setStageFull, 300));
+  document.addEventListener('fullscreenchange', syncFullscreenUI);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+
+      if (mode === 'bg') {
+        cycleBgDirectionBySpace();
+      } else {
+        cycleDotMotionBySpace();
+      }
+    }
+  });
+
+  function updateMainButton(){
+    if (!training) {
+      btnPauseEl.textContent = '▶ 시작';
+      btnPauseEl.classList.remove('on');
+      return;
+    }
+
+    if (paused) {
+      btnPauseEl.textContent = '▶ 재개';
+      btnPauseEl.classList.remove('on');
+    } else {
+      btnPauseEl.textContent = '⏸ 일시정지';
+      btnPauseEl.classList.add('on');
+    }
+  }
+
+  function startCountdown(){
+    const total = minuteValue * 60;
+    if (total <= 0) return;
+
+    clearInterval(cdTmr);
+
+    cdLeft = total;
+    cdActive = true;
+    training = true;
+    endOvl.classList.remove('show');
+    endSubEl.textContent = '집중 훈련이 끝났습니다.';
+    setPaused(false);
+
+    cdTmr = setInterval(() => {
+      if (paused) return;
+      cdLeft--;
+
+      if (cdLeft <= 0) {
+        clearInterval(cdTmr);
+        cdActive = false;
+        training = false;
+        setPaused(true);
+        stopRandomDot();
+        endSubEl.textContent = '집중 훈련이 끝났습니다.';
+        endOvl.classList.add('show');
+      }
+    }, 1000);
+  }
+
+  function resetCountdown(){
+    clearInterval(cdTmr);
+    cdActive = false;
+    cdLeft = 0;
+    training = false;
+    endOvl.classList.remove('show');
+    endSubEl.textContent = '집중 훈련이 끝났습니다.';
+    stopRandomDot();
+    stopRandomBackground(dotMotion !== 'random');
+    randomDotX = 0;
+    randomDotY = 0;
+    positionRandomDot();
+    setPaused(true);
+  }
+
+  function syncMotionState(){
+    if (mode === 'bg') {
+      const shouldPauseBg = paused || !training;
+      stopRandomDot();
+      stopRandomBackground(true);
+      stripesH.classList.toggle('paused', shouldPauseBg);
+      stripesV.classList.toggle('paused', shouldPauseBg);
+
+      clearDotAnimationClasses();
+      redDot.style.transform = 'translate(-50%, -50%)';
+    } else {
+      stripesH.classList.add('paused');
+      stripesV.classList.add('paused');
+
+      if (dotMotion === 'random') {
+        clearDotAnimationClasses();
+        if (paused || !training) {
+          stopRandomDot();
+          stopRandomBackground(false);
+        } else {
+          startRandomDot(false);
+          startRandomBackground(false);
+        }
+      } else {
+        stopRandomDot();
+        stopRandomBackground(true);
+        redDot.classList.toggle('dot-paused', paused || !training);
+      }
+    }
+  }
+
+  function setPaused(val){
+    paused = val;
+    syncMotionState();
+    pauseOvl.classList.toggle('show', training && paused);
+    updateMainButton();
+  }
+
+  function togglePause(){
+    if (!training) return;
+    if (endOvl.classList.contains('show')) return;
+    setPaused(!paused);
+  }
+
+  async function handleMainButton(){
+    if (!training) {
+      await enterFullscreenForStart();
+      startCountdown();
+      return;
+    }
+    if (endOvl.classList.contains('show')) return;
+    togglePause();
+  }
+
+  setStageFull();
+  setStripeColor();
+  applyGridColor();
+  setDir('up');
+  setDotMotion('vertical');
+  setMode('bg');
+
+  document.getElementById('speedVal').textContent = speedLevel;
+  document.getElementById('timeVal').textContent = minuteValue;
+  document.getElementById('gridGapVal').textContent = gridGapLevel;
+
+  setSpeedLevel(speedLevel);
+  setGridPatternGap(gridGapLevel);
+  setGridPatternShape('square');
+  document.documentElement.style.setProperty('--dot-size', '26px');
+
+  training = false;
+  setPaused(true);
+  setTimeout(() => { touchHint.style.opacity='0'; }, 3000);
+
+  document.getElementById('controls').addEventListener('click', e => e.stopPropagation());
+  syncFullscreenUI();
+</script>
+</body>
+</html>
